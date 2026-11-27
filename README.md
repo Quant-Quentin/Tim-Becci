@@ -1,52 +1,86 @@
 # Hochzeitsanmeldung Tim & Becci
 
-Statische Seite auf GitHub Pages. Die Anmeldungen landen in einem Google Sheet.
+Statische Seite plus ein n8n-Webhook, beides auf dem eigenen Oracle-Server hinter Caddy.
 
-## 1. Google Sheet und Script einrichten
+```
+Gast ──HTTPS──> Caddy (www.hochzeit-becci-tim.de)
+                 ├─ /            -> statische Dateien aus /srv/tim-becci/site
+                 └─ /api/rsvp    -> n8n  /webhook/rsvp  -> Speicher (Sheet / Data Table)
+```
 
-1. Ein neues Google Sheet anlegen, z. B. „Hochzeit Anmeldungen“.
-2. **Erweiterungen → Apps Script** öffnen.
-3. Den Inhalt von `Code.gs` hineinkopieren und speichern.
-4. **Bereitstellen → Neue Bereitstellung**:
-   - Typ: **Web-App**
-   - Ausführen als: **Ich**
-   - Zugriff: **Jeder**
-5. Den Zugriff bestätigen. Google warnt bei eigenen Scripts, also „Erweitert → Zu … wechseln“ wählen.
-6. Die **Web-App-URL** kopieren (endet auf `/exec`).
+| Ordner     | Inhalt                                                     |
+|------------|------------------------------------------------------------|
+| `site/`    | Die Website: `index.html`, `datenschutz.html`, lokale Schriften |
+| `deploy/`  | `Caddyfile`-Block für die Domain                            |
+| `n8n/`     | Workflow für die Anmeldungen (folgt, sobald die Felder feststehen) |
 
-Der Tab „Anmeldungen“ mit Spaltenköpfen wird bei der ersten Anmeldung automatisch erstellt.
+Die Seite lädt nichts von Dritten (keine Google Fonts, kein Tracking) und schickt die Anmeldung als JSON an die eigene Domain. Deshalb gibt es kein CORS-Problem und die Seite sieht, ob die Anmeldung wirklich angekommen ist.
 
-> Wenn du `Code.gs` später änderst: **Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version: Neue Version**. So bleibt die URL gleich.
+---
 
-## 2. Seite anpassen
+## 1. Domain bei Strato kaufen
 
-In `index.html`:
+Ein reines Domain-Paket reicht, Webhosting braucht ihr nicht.
 
-- `SCRIPT_URL` auf die Web-App-URL setzen
-- `FRIST` setzen, z. B. `"15.03.2027"`, oder leer lassen
-- `ORT EINTRAGEN` ersetzen oder die Zeile löschen
+## 2. DNS bei Strato auf den Oracle-Server zeigen lassen
 
-## 3. Auf GitHub Pages veröffentlichen
+Strato-Login → **Domains → Domainverwaltung** → Zahnrad neben der Domain → Reiter **DNS**.
 
-1. Neues Repository anlegen, z. B. `tim-und-becci`.
-2. `index.html` hochladen. `Code.gs` muss **nicht** ins Repo.
-3. **Settings → Pages → Source: Deploy from a branch → `main` / root**.
-4. Nach ca. einer Minute ist die Seite unter `https://<dein-user>.github.io/tim-und-becci/` erreichbar.
+1. **A-Record** der Domain → öffentliche IPv4 des Oracle-Servers (dieselbe IP, auf die `jsc-zimmer.duckdns.org` zeigt).
+2. **AAAA-Record** (IPv6): auf **keinen** Eintrag stellen bzw. Stratos Standardwert entfernen, sofern der Oracle-Server kein IPv6 hat. Sonst landen manche Besucher und Let's Encrypt bei Stratos IPv6-Adresse und das Zertifikat schlägt fehl.
+3. Subdomain **www** in der Domainverwaltung anlegen und dort ebenfalls A-Record → Server-IP, AAAA leer.
+4. MX-Records nicht anfassen (nur relevant, wenn ihr Strato-Mail nutzt).
 
-Optional ist eine eigene Domain möglich, z. B. `tim-und-becci.de`, unter Settings → Pages → Custom domain.
+Prüfen (dauert meist wenige Minuten, maximal ein paar Stunden):
 
-## 4. Testen
+```bash
+dig +short hochzeit-becci-tim.de A        # muss die Oracle-IP zeigen
+dig +short hochzeit-becci-tim.de AAAA     # sollte leer sein
+dig +short www.hochzeit-becci-tim.de A
+```
 
-Einmal mit Zusage und einmal mit Absage anmelden und prüfen, ob beide Zeilen im Sheet stehen. Danach die Testzeilen löschen.
+## 3. Dateien auf den Server holen
 
-## Auswertung
+```bash
+sudo git clone https://github.com/Quant-Quentin/Tim-Becci.git /srv/tim-becci
+```
 
-Die Spalte **Personen** zählt pro Antwort mit (0, 1 oder 2). Gesamtzahl der Gäste: `=SUMME(J:J)`.
+Später aktualisieren: `sudo git -C /srv/tim-becci pull`. Caddy liefert sofort die neue Version aus, kein Neustart nötig.
 
-Essen zählen, z. B. vegan:
-`=ZÄHLENWENN(D:D;"Vegan")+ZÄHLENWENN(G:G;"Vegan")`
+## 4. Caddy erweitern
+
+Den Block aus `deploy/Caddyfile` ans Ende von `/etc/caddy/Caddyfile` kopieren. Der n8n-Port muss derselbe sein wie in den bestehenden Blöcken (Standard `localhost:5678`).
+
+Konfiguration prüfen und laden:
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+Caddy holt das Let's-Encrypt-Zertifikat automatisch, sobald DNS stimmt. Ports 80 und 443 sind in der Oracle Security List und in iptables schon offen, weil die duckdns-Domains darüber laufen.
+
+## 5. n8n-Workflow
+
+Webhook `POST /webhook/rsvp` → prüfen und säubern → speichern → `Respond to Webhook` mit `{"ok": true}`.
+Die Seite zeigt nur dann „Danke“, wenn genau diese Antwort zurückkommt. Der Workflow wird gebaut, sobald die Formularfelder feststehen.
+
+## 6. Testen
+
+1. `https://www.hochzeit-becci-tim.de` öffnen, `https://hochzeit-becci-tim.de` muss dorthin weiterleiten,, Schloss-Symbol prüfen.
+2. Einmal Zusage, einmal Absage abschicken, beides muss im Speicher stehen. Testzeilen danach löschen.
+3. `https://www.hochzeit-becci-tim.de/webhook/digest` muss 404 liefern (andere n8n-Webhooks sind über die Hochzeits-Domain nicht erreichbar).
+
+## 7. Aufräumen
+
+- GitHub Pages im Repo deaktivieren (Settings → Pages), sonst gibt es eine zweite, veraltete Kopie der Seite.
+- Das alte Google-Apps-Script-Deployment löschen, falls es noch aktiv ist.
+- In `site/datenschutz.html` Kontakt und Server-Region eintragen.
+
+## Last
+
+Bei 200 Gästen und höchstens rund 40 gleichzeitig ist das für den Server nichts: Caddy liefert ca. 200 KB statische Dateien aus, n8n bekommt insgesamt ein paar hundert kleine Webhook-Aufrufe. Die beiden bestehenden Workflows merken davon nichts.
 
 ## Datenschutz
 
-- Die Seite hat `noindex`, damit sie nicht bei Google auftaucht. Trotzdem kann jeder mit dem Link etwas eintragen.
-- Allergien sind Gesundheitsdaten: Teilt das Sheet nur mit dem Brautpaar und dem Catering und löscht es nach der Feier.
+- `noindex` ist gesetzt, die Seite taucht nicht bei Google auf. Jeder mit dem Link kann sich trotzdem eintragen.
+- Allergien sind Gesundheitsdaten: Zugriff nur Brautpaar und Catering, nach der Feier löschen.

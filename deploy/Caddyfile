@@ -1,0 +1,50 @@
+# Block für die Hochzeitsseite. In die bestehende Caddyfile auf dem Oracle-Server
+# einfügen (neben den Blöcken für jsc-zimmer und david-digest).
+#
+# Hauptadresse ist www.hochzeit-becci-tim.de, die Adresse ohne www leitet dorthin um.
+# Upstream localhost:5678, weil Caddy direkt auf dem Server läuft. Falls n8n auf
+# einem anderen Port lauscht, den Port wie in den bestehenden Blöcken setzen.
+
+hochzeit-becci-tim.de {
+	redir https://www.hochzeit-becci-tim.de{uri} permanent
+}
+
+www.hochzeit-becci-tim.de {
+	encode zstd gzip
+
+	# Anmelde-Endpunkt -> n8n-Webhook "rsvp" (nur POST)
+	@rsvp {
+		path /api/rsvp
+		method POST
+	}
+	handle @rsvp {
+		request_body {
+			max_size 16KB
+		}
+		rewrite * /webhook/rsvp
+		reverse_proxy localhost:5678
+	}
+
+	# Nur dieser eine Webhook ist über die Hochzeits-Domain erreichbar.
+	# n8n-Editor und andere Webhooks bleiben unter den duckdns-Domains.
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/tim-becci/site
+		file_server
+	}
+
+	@fonts path /fonts/*
+	header @fonts Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Robots-Tag "noindex, nofollow"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}

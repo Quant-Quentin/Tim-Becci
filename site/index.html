@@ -6,10 +6,17 @@
 <title>Tim &amp; Becci · 08.05.2027</title>
 <meta name="description" content="Anmeldung zur Hochzeit von Tim und Becci">
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Schriften liegen lokal auf dem Server (kein Google-Fonts-Abruf, DSGVO) */
+  @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 400; font-display: swap; src: url(/fonts/cormorant-garamond-latin-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/inter-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2) format("woff2"); }
+
   :root {
     --bg: #f7f3ec;
     --card: #fffdf9;
@@ -108,6 +115,8 @@
   .thanks p { color: var(--muted); }
 
   footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
+  footer a { color: var(--muted); }
+  .small { font-size: 12px; margin-top: 10px; }
 
   @media (max-width: 480px) {
     main { padding-top: 40px; }
@@ -204,13 +213,16 @@
     </div>
   </section>
 
-  <footer>Fragen? Meldet euch einfach direkt bei Tim oder Becci.</footer>
+  <footer>
+    Fragen? Meldet euch einfach direkt bei Tim oder Becci.
+    <p class="small"><a href="/datenschutz.html">Datenschutz</a></p>
+  </footer>
 </main>
 
 <script>
   // ===== Konfiguration =====
-  // URL der Apps-Script-Web-App (endet auf /exec), siehe README
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwBVVfGhNRqLXDrFayyjNj7ONSv3AOwh6xU5YwEo_g1d_WcTIpye_c4Z_hOw_lDF_wC3Q/exec";
+  // Endpunkt auf dem eigenen Server. Caddy leitet ihn an den n8n-Webhook weiter (siehe deploy/Caddyfile)
+  const API_URL = "/api/rsvp";
   // Rückmeldefrist, z. B. "15.03.2027" – leer lassen, um sie nicht anzuzeigen
   const FRIST = "15.04.2027";
   // ==========================
@@ -256,7 +268,7 @@
     if (plus && !val("begleitungName")) return fail("Bitte trag den Namen deiner Begleitung ein.");
     if (plus && !checked("begleitungEssen")) return fail("Bitte wähl das Essen deiner Begleitung aus.");
 
-    const data = new URLSearchParams({
+    const data = {
       name: val("name"),
       zusage,
       essen: kommt ? checked("essen") : "",
@@ -266,14 +278,24 @@
       allergien: kommt ? val("allergien") : "",
       nachricht: val("nachricht"),
       website: val("website")
-    });
+    };
 
     btn.disabled = true;
     btn.textContent = "Wird gesendet …";
     try {
-      // no-cors: Apps Script erlaubt keine CORS-Antwort lesbar,
-      // die Daten kommen trotzdem an.
-      await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: data });
+      // Gleiche Domain wie die Seite, daher kein CORS-Problem und die Antwort ist lesbar
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) throw new Error(out.error || "HTTP " + res.status);
+
       document.getElementById("formWrap").hidden = true;
       document.getElementById("thanks").hidden = false;
       if (kommt) {
@@ -286,7 +308,7 @@
           "Danke, dass du Bescheid gibst. Wir denken an dich.";
       }
     } catch (err) {
-      fail("Das hat leider nicht geklappt. Prüf deine Verbindung und versuch es nochmal.");
+      fail("Das hat leider nicht geklappt. Versuch es bitte gleich nochmal – oder sag Tim oder Becci direkt Bescheid.");
       btn.disabled = false;
       btn.textContent = "Absenden";
     }
