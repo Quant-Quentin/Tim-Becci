@@ -12,11 +12,39 @@ Gast ──HTTPS──> Caddy (www.hochzeit-becci-tim.de)
 |------------|------------------------------------------------------------|
 | `site/`    | Die Website: `index.html`, `datenschutz.html`, lokale Schriften |
 | `deploy/`  | `Caddyfile`-Block für die Domain                            |
-| `n8n/`     | Workflow für die Anmeldungen (folgt, sobald die Felder feststehen) |
+| `print/`   | QR-Code (PNG + SVG) für Einladungskarten                    |
+| `n8n/`     | Workflow für die Anmeldungen (folgt nach der Speicher-Entscheidung) |
 
 Die Seite lädt nichts von Dritten (keine Google Fonts, kein Tracking) und schickt die Anmeldung als JSON an die eigene Domain. Deshalb gibt es kein CORS-Problem und die Seite sieht, ob die Anmeldung wirklich angekommen ist.
 
 ---
+
+## 0. Inhalte anpassen
+
+In `site/index.html`:
+
+- **Orte und Zeiten**: ganz unten im Script im Objekt `CONFIG` (`orte`, `datum`, `ende`). Daraus werden die Karten „Wann & wo“, die Routen-Links und der Kalendereintrag gebaut.
+- **Frist**: `CONFIG.frist`
+- **Gut zu wissen**: Texte mit `TODO` ersetzen, unpassende `<details>`-Blöcke löschen
+- **Programm-Koordination**: Hinweis im Schritt „Programm“ (TODO-Kommentar)
+
+Formular-Schritte: 1 Zusage, Essen, Begleitpersonen, Allergien → 2 Kuchenbuffet → 3 Programmpunkt → 4 Musikwunsch, Übernachtung, Nachricht, Zusammenfassung. Bei Absage geht es von 1 direkt zu 4.
+
+Die Seite schickt pro Anmeldung dieses JSON an `/api/rsvp`:
+
+```json
+{
+  "name": "Anna", "zusage": "Ja", "essen": "Vegetarisch",
+  "begleitung": [{ "name": "Ben", "alter": "Erwachsen", "essen": "Vegan" }],
+  "personen": 2, "allergien": "",
+  "kuchen": "Ja", "kuchenWas": "Käsekuchen", "kuchenKuehlung": "Nein", "kuchenTel": "0170 …",
+  "programm": "Ja", "programmWas": "Rede", "programmDauer": "5–10 Minuten",
+  "programmTechnik": "Mikrofon", "programmTel": "0170 …",
+  "musik": "", "uebernachtung": "Nein", "nachricht": "", "website": ""
+}
+```
+
+`website` ist das unsichtbare Spam-Feld: ist es gefüllt, verwirft n8n die Anmeldung.
 
 ## 1. Domain bei Strato kaufen
 
