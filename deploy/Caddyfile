@@ -1,9 +1,12 @@
-# Block für die Hochzeitsseite. In die bestehende Caddyfile auf dem Oracle-Server
-# einfügen (neben den Blöcken für jsc-zimmer und david-digest).
+# Caddy-Konfiguration der Hochzeitsseite.
 #
-# Hauptadresse ist www.hochzeit-becci-tim.de, die Adresse ohne www leitet dorthin um.
-# Upstream localhost:5678, weil Caddy direkt auf dem Server läuft. Falls n8n auf
-# einem anderen Port lauscht, den Port wie in den bestehenden Blöcken setzen.
+# Caddy läuft im Docker-Stack aus dem JSC-Repo. Dessen Caddyfile bindet diese
+# Datei per "import" ein, der Ordner ~/Tim-Becci ist im Container unter
+# /srv/tim-becci eingehängt (siehe README, Schritt 4).
+#
+# Die beiden Geheimnisse kommen aus ~/JSC-Zimmereinteilung/deploy/.env:
+#   TB_ADMIN_HASH  Passwort-Hash für die Übersicht (caddy hash-password)
+#   TB_ADMIN_KEY   Schlüssel, den n8n für /webhook/rsvp-admin erwartet
 
 hochzeit-becci-tim.de {
 	redir https://www.hochzeit-becci-tim.de{uri} permanent
@@ -22,22 +25,19 @@ www.hochzeit-becci-tim.de {
 			max_size 16KB
 		}
 		rewrite * /webhook/rsvp
-		reverse_proxy localhost:5678
+		reverse_proxy n8n:5678
 	}
 
-	# Übersicht für Tim & Becci, mit Passwort geschützt.
-	# PASSWORT_HASH_HIER: Ausgabe von  caddy hash-password  (siehe README)
-	# ADMIN_KEY_HIER:     Schlüssel aus dem n8n-Workflow "Hochzeit Tim & Becci: Übersicht-Daten"
-	# Beide Werte nur in /etc/caddy/Caddyfile eintragen, nie ins Repo.
+	# Übersicht für Tim & Becci, mit Passwort geschützt
 	@admin path /admin /admin/ /admin/*
 	handle @admin {
 		basic_auth {
-			tim-becci PASSWORT_HASH_HIER
+			tim-becci {$TB_ADMIN_HASH}
 		}
 		handle /admin/data {
 			rewrite * /webhook/rsvp-admin
-			reverse_proxy localhost:5678 {
-				header_up X-Admin-Key "ADMIN_KEY_HIER"
+			reverse_proxy n8n:5678 {
+				header_up X-Admin-Key "{$TB_ADMIN_KEY}"
 				header_up -Authorization
 			}
 		}

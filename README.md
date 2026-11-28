@@ -4,7 +4,7 @@ Statische Seite plus ein n8n-Webhook, beides auf dem eigenen Oracle-Server hinte
 
 ```
 Gast ──HTTPS──> Caddy (www.hochzeit-becci-tim.de)
-                 ├─ /            -> statische Dateien aus /srv/tim-becci/site
+                 ├─ /            -> statische Dateien aus ~/Tim-Becci/site
                  ├─ /api/rsvp    -> n8n /webhook/rsvp -> Data Table hochzeit_anmeldungen
                  └─ /admin       -> Passwort -> admin/index.html + n8n /webhook/rsvp-admin
 ```
@@ -68,25 +68,83 @@ dig +short hochzeit-becci-tim.de AAAA     # sollte leer sein
 dig +short www.hochzeit-becci-tim.de A
 ```
 
-## 3. Dateien auf den Server holen
+## 3. Repo auf den Server holen
+
+Auf dem Server (per SSH eingeloggt):
 
 ```bash
-sudo git clone https://github.com/Quant-Quentin/Tim-Becci.git /srv/tim-becci
+cd ~
+git clone https://github.com/Quant-Quentin/Tim-Becci.git
 ```
 
-Später aktualisieren: `sudo git -C /srv/tim-becci pull`. Caddy liefert sofort die neue Version aus, kein Neustart nötig.
+Damit liegt die Seite unter `~/Tim-Becci` (also `/home/ubuntu/Tim-Becci`), direkt neben `~/JSC-Zimmereinteilung`. Das Repo ist öffentlich, ein Deploy Key ist nicht nötig.
 
-## 4. Caddy erweitern
-
-Den Block aus `deploy/Caddyfile` ans Ende von `/etc/caddy/Caddyfile` kopieren. Der n8n-Port muss derselbe sein wie in den bestehenden Blöcken (Standard `localhost:5678`).
-
-Konfiguration prüfen und laden:
+Später aktualisieren:
 
 ```bash
-caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+cd ~/Tim-Becci && git pull
 ```
 
-Caddy holt das Let's-Encrypt-Zertifikat automatisch, sobald DNS stimmt. Ports 80 und 443 sind in der Oracle Security List und in iptables schon offen, weil die duckdns-Domains darüber laufen.
+Neue Website-Dateien sind sofort online. Nur wenn sich `deploy/Caddyfile` geändert hat, Caddy neu laden (siehe unten).
+
+## 4. Caddy im JSC-Stack erweitern
+
+Caddy läuft als Container im Docker-Stack aus `~/JSC-Zimmereinteilung/deploy`. Die Konfiguration der Hochzeitsseite bleibt hier im Tim-Becci-Repo (`deploy/Caddyfile`), der JSC-Stack bindet sie nur ein. Dazu drei kleine Änderungen in `~/JSC-Zimmereinteilung/deploy`:
+
+**a) `Caddyfile`**, ganz unten anhängen:
+
+```
+import /srv/tim-becci/deploy/Caddyfile
+```
+
+**b) `docker-compose.yml`**, beim Service `caddy`:
+
+```yaml
+  caddy:
+    environment:
+      DOMAIN: ${DOMAIN}
+      TB_ADMIN_HASH: ${TB_ADMIN_HASH}
+      TB_ADMIN_KEY: ${TB_ADMIN_KEY}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - ../../Tim-Becci:/srv/tim-becci:ro
+```
+
+`../../Tim-Becci` ist relativ zum Ordner `deploy`, zeigt also auf `~/Tim-Becci`.
+
+**c) `.env`**, zwei Zeilen ergänzen. Erst ein Passwort für Tim & Becci festlegen und daraus einen Hash machen:
+
+```bash
+cd ~/JSC-Zimmereinteilung/deploy
+docker compose exec caddy caddy hash-password
+```
+
+Das fragt zweimal nach dem Passwort und gibt eine Zeile wie `$2a$14$…` aus. Dann in `.env`:
+
+```
+TB_ADMIN_HASH='$2a$14$…'
+TB_ADMIN_KEY=<Schlüssel aus dem n8n-Workflow „Übersicht-Daten“, IF-Node „Schlüssel von Caddy?“>
+```
+
+Die einfachen Anführungszeichen beim Hash sind wichtig, sonst behandelt Docker die `$` als Variablen.
+
+**Übernehmen und prüfen:**
+
+```bash
+cd ~/JSC-Zimmereinteilung/deploy
+docker compose up -d caddy                         # Caddy mit neuer Konfiguration starten
+docker compose exec caddy printenv TB_ADMIN_HASH   # muss mit $2a$ beginnen
+docker compose logs -f caddy                       # warten auf "certificate obtained successfully"
+```
+
+Später, wenn sich nur `deploy/Caddyfile` im Tim-Becci-Repo geändert hat:
+
+```bash
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+Caddy holt das Let's-Encrypt-Zertifikat automatisch, sobald der DNS-Eintrag stimmt. Ports 80 und 443 sind schon offen, weil jsc-zimmer.duckdns.org darüber läuft.
 
 ## 5. n8n und Übersichtsseite
 
@@ -101,14 +159,7 @@ Beide speichern erfolgreiche Ausführungen nicht im n8n-Protokoll, damit Allergi
 
 Die Übersicht für Tim & Becci liegt unter **https://www.hochzeit-becci-tim.de/admin** (Datei `admin/index.html`). Caddy fragt dort nach Benutzer und Passwort und schickt erst dann den Schlüssel an n8n weiter. Einrichten:
 
-1. Passwort für die beiden ausdenken und hashen:
-   ```bash
-   caddy hash-password
-   ```
-2. In `/etc/caddy/Caddyfile` im Hochzeits-Block ersetzen:
-   - `PASSWORT_HASH_HIER` → Ausgabe von Schritt 1 (Benutzername ist `tim-becci`)
-   - `ADMIN_KEY_HIER` → Schlüssel aus dem IF-Node „Schlüssel von Caddy?“ im Workflow „Übersicht-Daten“
-3. Caddy neu laden. Bei Caddy-Versionen vor 2.8 heißt die Direktive `basicauth` statt `basic_auth`.
+Passwort und Schlüssel werden in Schritt 4c eingerichtet. Benutzername für Tim & Becci ist `tim-becci`.
 
 Die Übersicht zeigt Gästezahl (Erwachsene/Kinder), Essen, Kuchenbuffet, Programm, Allergien, Übernachtung, Musikwünsche, Nachrichten und alle Antworten. „Als Excel/CSV herunterladen“ erzeugt eine Datei, die Excel direkt öffnet. Meldet sich jemand mit demselben Namen erneut an, zählt nur die neueste Antwort.
 
