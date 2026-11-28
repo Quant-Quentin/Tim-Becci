@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Anmeldungen · Tim &amp; Becci</title>
+<style>
+  @font-face { font-family: "Cormorant Garamond"; font-weight: 500; font-display: swap; src: url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2) format("woff2"); }
+  :root { --bg:#f7f3ec; --card:#fffdf9; --ink:#2e2a25; --muted:#7a7166; --line:#e4dccf; --accent:#8a9a7b; --accent-ink:#5d6b51; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter, system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1, h2 { font-family:"Cormorant Garamond", Georgia, serif; font-weight:500; }
+  h1 { font-size: 40px; margin: 0; }
+  h2 { font-size: 26px; margin: 36px 0 12px; }
+  .top { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+  .muted { color: var(--muted); }
+  button { font:inherit; font-weight:600; background:var(--ink); color:var(--bg); border:0; border-radius:10px; padding:10px 16px; cursor:pointer; }
+  button.light { background:none; color:var(--ink); border:1px solid var(--line); font-weight:400; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:24px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .stat .n { font-family:"Cormorant Garamond", Georgia, serif; font-size:40px; line-height:1; }
+  .stat .l { color:var(--muted); font-size:13px; margin-top:6px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; overflow-x:auto; }
+  .box h3 { margin:0 0 8px; font-size:15px; }
+  .empty { color:var(--muted); font-style:italic; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; }
+  tr.old td { color:#b0a89c; text-decoration:line-through; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; background:#eef1ea; color:var(--accent-ink); }
+  .tag.no { background:#f4e7e3; color:#a14b3c; }
+  .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .tools input[type=search] { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:10px; min-width:240px; background:#fff; }
+  .tools label { color:var(--muted); font-size:14px; display:flex; gap:6px; align-items:center; }
+  ul { margin:0; padding-left:18px; }
+  a { color: var(--accent-ink); }
+  @media (max-width: 720px) { .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Anmeldungen</h1>
+      <div class="muted" id="stand"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="light" id="reload">Aktualisieren</button>
+      <button id="csv">Als Excel/CSV herunterladen</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <h2>Essen</h2>
+  <div class="stats" id="essen" style="margin-top:0"></div>
+
+  <div class="grid2">
+    <div>
+      <h2>Kuchenbuffet</h2>
+      <div class="box" id="kuchen"></div>
+    </div>
+    <div>
+      <h2>Programm</h2>
+      <div class="box" id="programm"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <h2>Allergien</h2>
+      <div class="box" id="allergien"></div>
+    </div>
+    <div>
+      <h2>Übernachtungstipps gewünscht</h2>
+      <div class="box" id="uebernachtung"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <h2>Musikwünsche</h2>
+      <div class="box" id="musik"></div>
+    </div>
+    <div>
+      <h2>Nachrichten</h2>
+      <div class="box" id="nachrichten"></div>
+    </div>
+  </div>
+
+  <h2>Alle Antworten</h2>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Suchen …">
+    <label><input type="checkbox" id="showOld"> Ersetzte Antworten zeigen</label>
+  </div>
+  <p class="muted" style="font-size:13px;margin-top:0">Meldet sich jemand mit demselben Namen nochmal an, zählt nur die neueste Antwort.</p>
+  <div class="box"><table id="tbl"></table></div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Daten kommen von n8n über /admin/data (siehe deploy/Caddyfile)
+  fetch("/admin/data", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(render)
+    .catch((e) => { $("stand").textContent = "Daten konnten nicht geladen werden (" + e.message + ")."; });
+
+  function render(raw) {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (d) => new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const key = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+  const rows = (Array.isArray(raw) ? raw : []).filter((r) => r && r.id != null).map((r) => {
+    let begl = [];
+    try { begl = JSON.parse(r.begleitung || "[]"); } catch (e) {}
+    return Object.assign({}, r, { begl });
+  }).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+  // Neueste Antwort pro Name zählt
+  const latest = {};
+  rows.forEach((r) => { latest[key(r.name)] = r.id; });
+  rows.forEach((r) => { r.aktuell = latest[key(r.name)] === r.id; });
+  const cur = rows.filter((r) => r.aktuell);
+  const yes = cur.filter((r) => r.zusage === "Ja");
+
+  $("stand").textContent = "Stand: " + fmt(Date.now()) + " · " + cur.length + " Antworten";
+
+  const sum = (arr, f) => arr.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+  const stat = (n, l) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  $("stats").innerHTML =
+    stat(sum(yes, "personen"), "Gäste kommen") +
+    stat(sum(yes, "erwachsene"), "davon Erwachsene") +
+    stat(sum(yes, "kinder"), "davon Kinder") +
+    stat(yes.length, "Zusagen (Anmeldungen)") +
+    stat(cur.length - yes.length, "Absagen");
+
+  const essen = { "Mit Fleisch": 0, "Vegetarisch": 0, "Vegan": 0 };
+  yes.forEach((r) => {
+    if (r.essen in essen) essen[r.essen]++;
+    r.begl.forEach((p) => { if (p.essen in essen) essen[p.essen]++; });
+  });
+  $("essen").innerHTML = Object.keys(essen).map((k) => stat(essen[k], k)).join("");
+
+  const list = (el, items, render, cols) => {
+    $(el).innerHTML = items.length
+      ? (cols ? "<table><tr>" + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr>" + items.map(render).join("") + "</table>" : "<ul>" + items.map(render).join("") + "</ul>")
+      : '<span class="empty">Noch nichts</span>';
+  };
+  const tel = (t) => t ? `<a href="tel:${esc(t.replace(/[^\d+]/g, ""))}">${esc(t)}</a>` : "";
+
+  list("kuchen", yes.filter((r) => r.kuchen === "Ja"),
+    (r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.kuchen_was)}${r.kuchen_kuehlung === "Ja" ? ' <span class="tag">Kühlung</span>' : ""}</td><td>${tel(r.kuchen_tel)}</td></tr>`,
+    ["Wer", "Was", "Telefon"]);
+  list("programm", yes.filter((r) => r.programm === "Ja"),
+    (r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.programm_was)}<div class="muted" style="font-size:13px">${esc(r.programm_dauer)}${r.programm_technik ? " · " + esc(r.programm_technik) : ""}</div></td><td>${tel(r.programm_tel)}</td></tr>`,
+    ["Wer", "Was", "Telefon"]);
+  list("allergien", yes.filter((r) => r.allergien), (r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.allergien)}</li>`);
+  list("uebernachtung", yes.filter((r) => r.uebernachtung === "Ja"), (r) => `<li>${esc(r.name)} (${r.personen} ${r.personen === 1 ? "Person" : "Personen"})</li>`);
+  list("musik", yes.filter((r) => r.musik), (r) => `<li>${esc(r.musik)} <span class="muted">– ${esc(r.name)}</span></li>`);
+  list("nachrichten", cur.filter((r) => r.nachricht), (r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.nachricht)}</li>`);
+
+  const beglText = (r) => r.begl.map((p) => p.name + (p.alter === "Kind" ? " (Kind)" : "") + ", " + p.essen).join("; ");
+
+  function renderTable() {
+    const q = key($("q").value);
+    const showOld = $("showOld").checked;
+    const vis = rows.slice().reverse().filter((r) => (showOld || r.aktuell) && (!q || key(JSON.stringify(r)).includes(q)));
+    $("tbl").innerHTML = "<tr><th>Eingang</th><th>Name</th><th>Zusage</th><th>Pers.</th><th>Essen</th><th>Begleitung</th><th>Kuchen</th><th>Programm</th></tr>" +
+      vis.map((r) => `<tr class="${r.aktuell ? "" : "old"}">
+        <td style="white-space:nowrap">${fmt(r.createdAt)}</td>
+        <td>${esc(r.name)}</td>
+        <td><span class="tag ${r.zusage === "Ja" ? "" : "no"}">${esc(r.zusage)}</span></td>
+        <td>${r.zusage === "Ja" ? r.personen : ""}</td>
+        <td>${esc(r.essen)}</td>
+        <td>${esc(beglText(r))}</td>
+        <td>${r.kuchen === "Ja" ? esc(r.kuchen_was) : ""}</td>
+        <td>${r.programm === "Ja" ? esc(r.programm_was) : ""}</td>
+      </tr>`).join("") +
+      (vis.length ? "" : '<tr><td colspan="8" class="empty">Keine Einträge</td></tr>');
+  }
+  $("q").addEventListener("input", renderTable);
+  $("showOld").addEventListener("change", renderTable);
+  renderTable();
+
+  $("reload").addEventListener("click", () => location.reload());
+
+  // CSV im deutschen Excel-Format (Semikolon, UTF-8 mit BOM)
+  $("csv").addEventListener("click", () => {
+    const cols = [
+      ["Eingang", (r) => fmt(r.createdAt)], ["Name", (r) => r.name], ["Zusage", (r) => r.zusage],
+      ["Personen", (r) => r.zusage === "Ja" ? r.personen : 0], ["Erwachsene", (r) => r.erwachsene], ["Kinder", (r) => r.kinder],
+      ["Essen", (r) => r.essen], ["Begleitung", beglText], ["Allergien", (r) => r.allergien],
+      ["Kuchen", (r) => r.kuchen], ["Kuchen was", (r) => r.kuchen_was], ["Kühlung", (r) => r.kuchen_kuehlung], ["Kuchen Telefon", (r) => r.kuchen_tel],
+      ["Programm", (r) => r.programm], ["Programm was", (r) => r.programm_was], ["Dauer", (r) => r.programm_dauer],
+      ["Technik", (r) => r.programm_technik], ["Programm Telefon", (r) => r.programm_tel],
+      ["Musikwunsch", (r) => r.musik], ["Übernachtung", (r) => r.uebernachtung], ["Nachricht", (r) => r.nachricht]
+    ];
+    const cell = (v) => {
+      let s = String(v == null ? "" : v);
+      if (/^[=+\-@]/.test(s) && !/^\+?\d[\d\s\/-]*$/.test(s)) s = "'" + s; // Formel-Injection verhindern, Telefonnummern bleiben
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    const lines = [cols.map((c) => cell(c[0])).join(";")].concat(cur.map((r) => cols.map((c) => cell(c[1](r))).join(";")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "hochzeit-anmeldungen.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  }
+</script>
+</body>
+</html>

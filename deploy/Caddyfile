@@ -25,6 +25,29 @@ www.hochzeit-becci-tim.de {
 		reverse_proxy localhost:5678
 	}
 
+	# Übersicht für Tim & Becci, mit Passwort geschützt.
+	# PASSWORT_HASH_HIER: Ausgabe von  caddy hash-password  (siehe README)
+	# ADMIN_KEY_HIER:     Schlüssel aus dem n8n-Workflow "Hochzeit Tim & Becci: Übersicht-Daten"
+	# Beide Werte nur in /etc/caddy/Caddyfile eintragen, nie ins Repo.
+	@admin path /admin /admin/ /admin/*
+	handle @admin {
+		basic_auth {
+			tim-becci PASSWORT_HASH_HIER
+		}
+		handle /admin/data {
+			rewrite * /webhook/rsvp-admin
+			reverse_proxy localhost:5678 {
+				header_up X-Admin-Key "ADMIN_KEY_HIER"
+				header_up -Authorization
+			}
+		}
+		handle {
+			root * /srv/tim-becci/admin
+			rewrite * /index.html
+			file_server
+		}
+	}
+
 	# Nur dieser eine Webhook ist über die Hochzeits-Domain erreichbar.
 	# n8n-Editor und andere Webhooks bleiben unter den duckdns-Domains.
 	handle /api/* {

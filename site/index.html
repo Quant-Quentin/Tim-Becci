@@ -82,8 +82,8 @@
     font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-ink);
     margin: 8px 0 10px;
   }
-  .place-card .name { font-weight: 500; margin: 0; }
-  .place-card .addr { color: var(--muted); font-size: 14px; margin: 2px 0 12px; }
+  .place-card .name { font-weight: 500; margin: 0 0 12px; }
+  .place-card .addr { color: var(--muted); font-size: 14px; margin: -10px 0 12px; }
   .place-card a { color: var(--accent-ink); font-size: 14px; font-weight: 500; }
   .cal { text-align: center; margin-top: 16px; }
   .linkbtn {
@@ -448,18 +448,19 @@
     maxPersonen: 6,
     // TODO: Orte und Zeiten eintragen. Daraus werden die Karten und der Kalendereintrag gebaut.
     datum: "2027-05-08",
+    // zeit leer lassen ("") -> es steht "Uhrzeit folgt" da
     orte: [
       {
         was: "Trauung",
-        zeit: "14:00",
-        name: "Kirche XY",
-        adresse: "Straße 1, 12345 Blumental"
+        zeit: "",
+        name: "Kirche in Wendelstein", // TODO: genauen Namen der Kirche eintragen
+        adresse: ""                    // TODO: Straße, PLZ Ort
       },
       {
         was: "Feier",
-        zeit: "16:30",
-        name: "Location XY",
-        adresse: "Straße 2, 12345 Blumental"
+        zeit: "",
+        name: "Blumental",
+        adresse: ""                    // TODO: Straße, PLZ Ort
       }
     ],
     // Ende der Feier für den Kalendereintrag (Folgetag)
@@ -477,27 +478,30 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   $("places").innerHTML = CONFIG.orte.map((o) => `
     <div class="place-card">
-      <div class="time">${esc(o.zeit)} Uhr</div>
+      <div class="time">${o.zeit ? esc(o.zeit) + " Uhr" : "Uhrzeit folgt"}</div>
       <div class="what">${esc(o.was)}</div>
       <p class="name">${esc(o.name)}</p>
-      <p class="addr">${esc(o.adresse)}</p>
-      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.name + ", " + o.adresse)}" target="_blank" rel="noopener">Route planen ↗</a>
+      ${o.adresse ? `<p class="addr">${esc(o.adresse)}</p>` : ""}
+      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.name, o.adresse].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Route planen ↗</a>
     </div>`).join("");
 
   // ---------- Kalendereintrag (.ics) ----------
   $("calBtn").addEventListener("click", () => {
-    const start = CONFIG.datum.replace(/-/g, "") + "T" + CONFIG.orte[0].zeit.replace(":", "") + "00";
-    const end = CONFIG.ende.replace(/[-:]/g, "") + "00";
-    const desc = CONFIG.orte.map((o) => `${o.zeit} ${o.was}: ${o.name}, ${o.adresse}`).join("\\n");
+    const d = CONFIG.datum.replace(/-/g, "");
+    const zeit = CONFIG.orte[0].zeit;
+    // Ohne Uhrzeit wird es ein ganztägiger Termin
+    const when = zeit
+      ? ["DTSTART;TZID=Europe/Berlin:" + d + "T" + zeit.replace(":", "") + "00", "DTEND;TZID=Europe/Berlin:" + CONFIG.ende.replace(/[-:]/g, "") + "00"]
+      : ["DTSTART;VALUE=DATE:" + d, "DTEND;VALUE=DATE:" + CONFIG.ende.slice(0, 10).replace(/-/g, "")];
+    const desc = CONFIG.orte.map((o) => `${o.zeit ? o.zeit + " " : ""}${o.was}: ${[o.name, o.adresse].filter(Boolean).join(", ")}`).join("\\n");
     const ics = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tim-becci//hochzeit//DE",
       "BEGIN:VEVENT",
       "UID:hochzeit-tim-becci-2027@hochzeit-becci-tim.de",
       "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
-      "DTSTART;TZID=Europe/Berlin:" + start,
-      "DTEND;TZID=Europe/Berlin:" + end,
+      ...when,
       "SUMMARY:Hochzeit Tim & Becci",
-      "LOCATION:" + (CONFIG.orte[0].name + ", " + CONFIG.orte[0].adresse).replace(/,/g, "\\,"),
+      "LOCATION:" + [CONFIG.orte[0].name, CONFIG.orte[0].adresse].filter(Boolean).join(", ").replace(/,/g, "\\,"),
       "DESCRIPTION:" + desc.replace(/,/g, "\\,"),
       "URL:https://www.hochzeit-becci-tim.de",
       "END:VEVENT", "END:VCALENDAR"

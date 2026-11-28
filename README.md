@@ -5,7 +5,8 @@ Statische Seite plus ein n8n-Webhook, beides auf dem eigenen Oracle-Server hinte
 ```
 Gast ──HTTPS──> Caddy (www.hochzeit-becci-tim.de)
                  ├─ /            -> statische Dateien aus /srv/tim-becci/site
-                 └─ /api/rsvp    -> n8n  /webhook/rsvp  -> Speicher (Sheet / Data Table)
+                 ├─ /api/rsvp    -> n8n /webhook/rsvp -> Data Table hochzeit_anmeldungen
+                 └─ /admin       -> Passwort -> admin/index.html + n8n /webhook/rsvp-admin
 ```
 
 | Ordner     | Inhalt                                                     |
@@ -13,7 +14,7 @@ Gast ──HTTPS──> Caddy (www.hochzeit-becci-tim.de)
 | `site/`    | Die Website: `index.html`, `datenschutz.html`, lokale Schriften |
 | `deploy/`  | `Caddyfile`-Block für die Domain                            |
 | `print/`   | QR-Code (PNG + SVG) für Einladungskarten                    |
-| `n8n/`     | Workflow für die Anmeldungen (folgt nach der Speicher-Entscheidung) |
+| `admin/`   | Übersichtsseite für Tim & Becci (hinter Passwort)            |
 
 Die Seite lädt nichts von Dritten (keine Google Fonts, kein Tracking) und schickt die Anmeldung als JSON an die eigene Domain. Deshalb gibt es kein CORS-Problem und die Seite sieht, ob die Anmeldung wirklich angekommen ist.
 
@@ -87,16 +88,38 @@ caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 
 Caddy holt das Let's-Encrypt-Zertifikat automatisch, sobald DNS stimmt. Ports 80 und 443 sind in der Oracle Security List und in iptables schon offen, weil die duckdns-Domains darüber laufen.
 
-## 5. n8n-Workflow
+## 5. n8n und Übersichtsseite
 
-Webhook `POST /webhook/rsvp` → prüfen und säubern → speichern → `Respond to Webhook` mit `{"ok": true}`.
-Die Seite zeigt nur dann „Danke“, wenn genau diese Antwort zurückkommt. Der Workflow wird gebaut, sobald die Formularfelder feststehen.
+Auf dem n8n laufen schon (angelegt und aktiv):
+
+| Workflow | Webhook | Aufgabe |
+|---|---|---|
+| Hochzeit Tim & Becci: Anmeldung | `POST /webhook/rsvp` | prüft die Anmeldung, speichert sie in der Data Table `hochzeit_anmeldungen`, antwortet `{"ok": true}` |
+| Hochzeit Tim & Becci: Übersicht-Daten | `GET /webhook/rsvp-admin` | liefert alle Anmeldungen als JSON, aber nur mit dem Header `X-Admin-Key` |
+
+Beide speichern erfolgreiche Ausführungen nicht im n8n-Protokoll, damit Allergien usw. nur in der Data Table liegen.
+
+Die Übersicht für Tim & Becci liegt unter **https://www.hochzeit-becci-tim.de/admin** (Datei `admin/index.html`). Caddy fragt dort nach Benutzer und Passwort und schickt erst dann den Schlüssel an n8n weiter. Einrichten:
+
+1. Passwort für die beiden ausdenken und hashen:
+   ```bash
+   caddy hash-password
+   ```
+2. In `/etc/caddy/Caddyfile` im Hochzeits-Block ersetzen:
+   - `PASSWORT_HASH_HIER` → Ausgabe von Schritt 1 (Benutzername ist `tim-becci`)
+   - `ADMIN_KEY_HIER` → Schlüssel aus dem IF-Node „Schlüssel von Caddy?“ im Workflow „Übersicht-Daten“
+3. Caddy neu laden. Bei Caddy-Versionen vor 2.8 heißt die Direktive `basicauth` statt `basic_auth`.
+
+Die Übersicht zeigt Gästezahl (Erwachsene/Kinder), Essen, Kuchenbuffet, Programm, Allergien, Übernachtung, Musikwünsche, Nachrichten und alle Antworten. „Als Excel/CSV herunterladen“ erzeugt eine Datei, die Excel direkt öffnet. Meldet sich jemand mit demselben Namen erneut an, zählt nur die neueste Antwort.
+
+Einträge löschen oder korrigieren: in n8n unter **Data tables → hochzeit_anmeldungen**.
 
 ## 6. Testen
 
 1. `https://www.hochzeit-becci-tim.de` öffnen, `https://hochzeit-becci-tim.de` muss dorthin weiterleiten,, Schloss-Symbol prüfen.
-2. Einmal Zusage, einmal Absage abschicken, beides muss im Speicher stehen. Testzeilen danach löschen.
+2. Einmal Zusage, einmal Absage abschicken, beides muss unter `/admin` auftauchen. Testzeilen danach in der Data Table löschen.
 3. `https://www.hochzeit-becci-tim.de/webhook/digest` muss 404 liefern (andere n8n-Webhooks sind über die Hochzeits-Domain nicht erreichbar).
+4. `/admin` muss nach Benutzer und Passwort fragen.
 
 ## 7. Aufräumen
 
