@@ -29,7 +29,7 @@ In `site/index.html`:
 - **Gut zu wissen**: Texte mit `TODO` ersetzen, unpassende `<details>`-Blöcke löschen
 - **Programm-Koordination**: Hinweis im Schritt „Programm“ (TODO-Kommentar)
 
-Formular-Schritte: 1 Zusage, Essen, Begleitpersonen, Allergien → 2 Kuchenbuffet → 3 Programmpunkt → 4 Musikwunsch, Übernachtung, Nachricht, Zusammenfassung. Bei Absage geht es von 1 direkt zu 4.
+Formular-Schritte: 1 Zusage, Essen, Begleitpersonen, Allergien → 2 Kuchenbuffet → 3 Programmpunkt → 4 Musikwunsch, Zusammenfassung. Bei Absage geht es von 1 direkt zu 4.
 
 Die Seite schickt pro Anmeldung dieses JSON an `/api/rsvp`:
 
@@ -161,7 +161,7 @@ Die Übersicht für Tim & Becci liegt unter **https://www.hochzeit-becci-tim.de/
 
 Passwort und Schlüssel werden in Schritt 4c eingerichtet. Benutzername für Tim & Becci ist `tim-becci`.
 
-Die Übersicht zeigt Gästezahl (Erwachsene/Kinder), Essen, Kuchenbuffet, Programm, Allergien, Übernachtung, Musikwünsche, Nachrichten und alle Antworten. „Als Excel/CSV herunterladen“ erzeugt eine Datei, die Excel direkt öffnet. Meldet sich jemand mit demselben Namen erneut an, zählt nur die neueste Antwort.
+Die Übersicht zeigt Gästezahl (Erwachsene/Kinder), Essen, Kuchenbuffet, Programm, Allergien, Musikwünsche und alle Antworten. „Als Excel/CSV herunterladen“ erzeugt eine Datei, die Excel direkt öffnet. Meldet sich jemand mit demselben Namen erneut an, zählt nur die neueste Antwort.
 
 Einträge löschen oder korrigieren: in n8n unter **Data tables → hochzeit_anmeldungen**.
 

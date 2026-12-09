@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Anmeldungen · Tim &amp; Becci</title>
+<title>Anmeldungen · Becci &amp; Tim</title>
 <style>
   @font-face { font-family: "Cormorant Garamond"; font-weight: 500; font-display: swap; src: url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
   @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2) format("woff2"); }
@@ -77,19 +77,8 @@
       <div class="box" id="allergien"></div>
     </div>
     <div>
-      <h2>Übernachtungstipps gewünscht</h2>
-      <div class="box" id="uebernachtung"></div>
-    </div>
-  </div>
-
-  <div class="grid2">
-    <div>
       <h2>Musikwünsche</h2>
       <div class="box" id="musik"></div>
-    </div>
-    <div>
-      <h2>Nachrichten</h2>
-      <div class="box" id="nachrichten"></div>
     </div>
   </div>
 
@@ -160,9 +149,7 @@
     (r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.programm_was)}<div class="muted" style="font-size:13px">${esc(r.programm_dauer)}${r.programm_technik ? " · " + esc(r.programm_technik) : ""}</div></td><td>${tel(r.programm_tel)}</td></tr>`,
     ["Wer", "Was", "Telefon"]);
   list("allergien", yes.filter((r) => r.allergien), (r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.allergien)}</li>`);
-  list("uebernachtung", yes.filter((r) => r.uebernachtung === "Ja"), (r) => `<li>${esc(r.name)} (${r.personen} ${r.personen === 1 ? "Person" : "Personen"})</li>`);
   list("musik", yes.filter((r) => r.musik), (r) => `<li>${esc(r.musik)} <span class="muted">– ${esc(r.name)}</span></li>`);
-  list("nachrichten", cur.filter((r) => r.nachricht), (r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.nachricht)}</li>`);
 
   const beglText = (r) => r.begl.map((p) => p.name + (p.alter === "Kind" ? " (Kind)" : "") + ", " + p.essen).join("; ");
 
@@ -198,7 +185,7 @@
       ["Kuchen", (r) => r.kuchen], ["Kuchen was", (r) => r.kuchen_was], ["Kühlung", (r) => r.kuchen_kuehlung], ["Kuchen Telefon", (r) => r.kuchen_tel],
       ["Programm", (r) => r.programm], ["Programm was", (r) => r.programm_was], ["Dauer", (r) => r.programm_dauer],
       ["Technik", (r) => r.programm_technik], ["Programm Telefon", (r) => r.programm_tel],
-      ["Musikwunsch", (r) => r.musik], ["Übernachtung", (r) => r.uebernachtung], ["Nachricht", (r) => r.nachricht]
+      ["Musikwunsch", (r) => r.musik]
     ];
     const cell = (v) => {
       let s = String(v == null ? "" : v);

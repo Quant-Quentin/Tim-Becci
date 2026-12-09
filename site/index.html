@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tim &amp; Becci · 08.05.2027</title>
-<meta name="description" content="Anmeldung zur Hochzeit von Tim und Becci">
+<title>Becci &amp; Tim · 08.05.2027</title>
+<meta name="description" content="Anmeldung zur Hochzeit von Becci &amp; Tim">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preload" href="/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -86,6 +86,24 @@
   .place-card .addr { color: var(--muted); font-size: 14px; margin: -10px 0 12px; }
   .place-card a { color: var(--accent-ink); font-size: 14px; font-weight: 500; }
   .cal { text-align: center; margin-top: 16px; }
+  .stay { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+  .stay a { color: var(--accent-ink); }
+
+  /* Auswahl Kartendienst */
+  dialog.maps {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink);
+    padding: 24px 22px 18px; width: min(340px, calc(100% - 40px)); text-align: center;
+    box-shadow: 0 12px 40px -12px rgba(46,42,37,.35);
+  }
+  dialog.maps::backdrop { background: rgba(46,42,37,.35); }
+  dialog.maps h3 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 24px; margin: 0 0 4px; }
+  dialog.maps p { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  dialog.maps a.opt-map {
+    display: block; padding: 12px; margin-bottom: 10px; border-radius: 10px;
+    background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600;
+  }
+  dialog.maps a.opt-map:hover { opacity: .88; }
+  dialog.maps button { background: none; color: var(--muted); font-weight: 500; padding: 8px; }
   .linkbtn {
     background: none; border: 0; padding: 0; width: auto; cursor: pointer;
     color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline;
@@ -222,7 +240,7 @@
 <main>
   <header>
     <p class="eyebrow">Wir heiraten</p>
-    <h1>Tim <span class="amp">&amp;</span> Becci</h1>
+    <h1>Becci <span class="amp">&amp;</span> Tim</h1>
     <p class="date">08 · 05 · 2027</p>
     <hr class="divider">
     <a class="cta" href="#anmeldung">Jetzt anmelden</a>
@@ -234,6 +252,7 @@
     <h2 class="section-title">Wann &amp; wo</h2>
     <div class="places" id="places"></div>
     <p class="cal"><button type="button" class="linkbtn" id="calBtn">📅 In den Kalender eintragen</button></p>
+    <p class="stay">Übernachten: Direkt gegenüber der Feier liegt das <a href="https://spalter-einser.de/" target="_blank" rel="noopener">Hotel Spalter Einser</a>, Stiegelmühle 41, 91174 Spalt.</p>
   </section>
 
   <section id="anmeldung">
@@ -331,11 +350,12 @@
                 <label class="choice"><input type="radio" name="programm" value="Nein"><span>Nein</span></label>
               </div>
             </fieldset>
+            <p class="hint">Du weißt schon, dass du etwas machen möchtest, aber noch nicht was? Dann schreib uns einfach an <a href="mailto:programmbeccitim@gmail.com">programmbeccitim@gmail.com</a>.</p>
 
             <div class="group" id="programmBlock" hidden>
               <div class="field">
                 <label for="programmWas">Was hast du vor?</label>
-                <p class="hint">Eine grobe Idee reicht. Wenn es eine Überraschung ist, schreib einfach „Überraschung“.</p>
+                <p class="hint">Eine grobe Idee reicht.</p>
                 <input type="text" id="programmWas" name="programmWas" maxlength="300" placeholder="z. B. Rede, Lied mit Gitarre, Spiel">
               </div>
               <div class="field">
@@ -366,7 +386,7 @@
           <!-- ===== Schritt 4: Sonstiges + Absenden ===== -->
           <div class="step" data-step="4" hidden>
             <h2>Fast geschafft</h2>
-            <p class="intro">Noch ein paar Kleinigkeiten, dann ist alles da.</p>
+            <p class="intro">Bitte prüf kurz deine Angaben, dann kannst du absenden.</p>
 
             <div class="summary" id="summary"></div>
 
@@ -375,14 +395,6 @@
                 <label for="musik">Dein Musikwunsch für die Party <span class="opt">(optional)</span></label>
                 <input type="text" id="musik" name="musik" maxlength="200" placeholder="Interpret – Titel">
               </div>
-              <fieldset class="checks">
-                <label class="check"><input type="checkbox" name="uebernachtung" value="Ja"> Ich hätte gern Tipps für eine Übernachtung in der Nähe</label>
-              </fieldset>
-            </div>
-
-            <div class="field">
-              <label for="nachricht">Nachricht an das Brautpaar <span class="opt">(optional)</span></label>
-              <textarea id="nachricht" name="nachricht" maxlength="1000"></textarea>
             </div>
           </div>
 
@@ -405,37 +417,42 @@
     </div>
   </section>
 
-  <!-- ===== Gut zu wissen =====
-       Beispieltexte! Anpassen oder ganze <details>-Blöcke löschen. -->
+  <!-- ===== Gut zu wissen ===== -->
   <section id="infos">
     <h2 class="section-title">Gut zu wissen</h2>
     <details>
       <summary>Parken</summary>
-      <p>TODO: Wo kann man an der Kirche und an der Location parken?</p>
+      <p>An der Kirche: auf dem Kammersteiner Festplatz (Ramungusweg 4, ca. 150 m von der Kirche entfernt).</p>
     </details>
     <details>
       <summary>Kinder</summary>
-      <p>TODO: z. B. „Kinder sind herzlich willkommen. Bitte tragt sie bei der Anmeldung als eigene Person ein.“</p>
-    </details>
-    <details>
-      <summary>Dresscode</summary>
-      <p>TODO: z. B. „Kommt so, wie ihr euch schick und wohl fühlt.“</p>
+      <p>Kinder sind herzlich willkommen. Bitte tragt sie bei der Anmeldung als eigene Person ein.</p>
     </details>
     <details>
       <summary>Geschenke</summary>
-      <p>TODO: z. B. „Das größte Geschenk ist, dass ihr dabei seid. Wer uns trotzdem etwas schenken möchte, findet am Tag eine Box für Umschläge.“</p>
+      <!-- Formulierung evtl. noch nicht final -->
+      <p>Dass ihr kommt, ist uns Geschenk genug. Falls ihr uns trotzdem etwas schenken möchtet, freuen wir uns über einen finanziellen Beitrag zu unserer Hochzeitsreise.</p>
     </details>
     <details>
       <summary>Fotos</summary>
-      <p>TODO: z. B. „Während der Trauung bitte keine Handys, wir haben einen Fotografen. Bei der Feier dürft ihr gern knipsen.“</p>
+      <p>Wir bitten darum, während der Trauung keine Fotos oder Videos zu machen. Es wird eine Fotografin vor Ort sein, die die besten Momente für uns einfängt. Bei allem Weiteren dürft ihr den Tag natürlich gerne zusätzlich mit festhalten.</p>
+      <p>An der Feier dürft ihr dann gerne auch selbst Fotos machen oder die aufgestellte Fotobox nutzen.</p>
     </details>
   </section>
 
   <footer>
-    Fragen? Meldet euch einfach direkt bei Tim oder Becci.
+    Fragen? Meldet euch einfach direkt bei Becci oder Tim.
     <p class="small"><a href="/datenschutz.html">Datenschutz</a></p>
   </footer>
 </main>
+
+<dialog class="maps" id="mapsDialog" aria-labelledby="mapsTitle">
+  <h3 id="mapsTitle">Route planen</h3>
+  <p id="mapsPlace"></p>
+  <a class="opt-map" id="mapsGoogle" target="_blank" rel="noopener">Google Maps</a>
+  <a class="opt-map" id="mapsApple" target="_blank" rel="noopener">Apple Karten</a>
+  <button type="button" id="mapsCancel">Abbrechen</button>
+</dialog>
 
 <script>
   // ===== Konfiguration =====
@@ -443,7 +460,7 @@
     // Endpunkt auf dem eigenen Server, Caddy leitet ihn an n8n weiter (siehe deploy/Caddyfile)
     apiUrl: "/api/rsvp",
     // Rückmeldefrist, leer lassen um sie nicht anzuzeigen
-    frist: "15.04.2027",
+    frist: "01.03.2027",
     // Maximale Zahl an Begleitpersonen pro Anmeldung
     maxPersonen: 6,
     // TODO: Orte und Zeiten eintragen. Daraus werden die Karten und der Kalendereintrag gebaut.
@@ -453,14 +470,14 @@
       {
         was: "Trauung",
         zeit: "",
-        name: "Kirche in Wendelstein", // TODO: genauen Namen der Kirche eintragen
-        adresse: ""                    // TODO: Straße, PLZ Ort
+        name: "Georgskirche",
+        adresse: "Kammerstein"         // TODO: ggf. Straße und PLZ ergänzen
       },
       {
         was: "Feier",
         zeit: "",
-        name: "Blumental",
-        adresse: ""                    // TODO: Straße, PLZ Ort
+        name: "Gasthof Blumenthal",
+        adresse: "Spalt"               // TODO: ggf. Straße und PLZ ergänzen
       }
     ],
     // Ende der Feier für den Kalendereintrag (Folgetag)
@@ -476,14 +493,32 @@
 
   // ---------- Orte ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const placeQuery = (o) => [o.name, o.adresse].filter(Boolean).join(", ");
+  const googleUrl = (o) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(placeQuery(o));
   $("places").innerHTML = CONFIG.orte.map((o) => `
     <div class="place-card">
       <div class="time">${o.zeit ? esc(o.zeit) + " Uhr" : "Uhrzeit folgt"}</div>
       <div class="what">${esc(o.was)}</div>
       <p class="name">${esc(o.name)}</p>
       ${o.adresse ? `<p class="addr">${esc(o.adresse)}</p>` : ""}
-      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.name, o.adresse].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Route planen ↗</a>
+      <a class="route" href="${googleUrl(o)}" data-place="${esc(placeQuery(o))}" target="_blank" rel="noopener">Route planen ↗</a>
     </div>`).join("");
+
+  // Klick auf "Route planen" fragt erst nach Google Maps oder Apple Karten
+  const mapsDialog = $("mapsDialog");
+  $("places").addEventListener("click", (e) => {
+    const a = e.target.closest("a.route");
+    if (!a || !mapsDialog.showModal) return; // ohne <dialog>-Unterstützung direkt zu Google Maps
+    e.preventDefault();
+    const q = a.dataset.place;
+    $("mapsPlace").textContent = q;
+    $("mapsGoogle").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    $("mapsApple").href = "https://maps.apple.com/?q=" + encodeURIComponent(q);
+    mapsDialog.showModal();
+  });
+  ["mapsGoogle", "mapsApple", "mapsCancel"].forEach((id) => $(id).addEventListener("click", () => mapsDialog.close()));
+  // Klick neben das Fenster schließt es
+  mapsDialog.addEventListener("click", (e) => { if (e.target === mapsDialog) mapsDialog.close(); });
 
   // ---------- Kalendereintrag (.ics) ----------
   $("calBtn").addEventListener("click", () => {
@@ -500,7 +535,7 @@
       "UID:hochzeit-tim-becci-2027@hochzeit-becci-tim.de",
       "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       ...when,
-      "SUMMARY:Hochzeit Tim & Becci",
+      "SUMMARY:Hochzeit Becci & Tim",
       "LOCATION:" + [CONFIG.orte[0].name, CONFIG.orte[0].adresse].filter(Boolean).join(", ").replace(/,/g, "\\,"),
       "DESCRIPTION:" + desc.replace(/,/g, "\\,"),
       "URL:https://www.hochzeit-becci-tim.de",
@@ -508,7 +543,7 @@
     ].join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    a.download = "hochzeit-tim-becci.ics";
+    a.download = "hochzeit-becci-tim.ics";
     document.body.appendChild(a); a.click(); a.remove();
   });
 
@@ -704,8 +739,9 @@
       programmTechnik: programm ? checkedAll("technik").join(", ") : "",
       programmTel: programm ? val("programmTel") : "",
       musik: ja ? val("musik") : "",
-      uebernachtung: ja && checked("uebernachtung") === "Ja" ? "Ja" : "Nein",
-      nachricht: val("nachricht"),
+      // Übernachtung und Nachricht gibt es im Formular nicht mehr, Felder bleiben für n8n leer
+      uebernachtung: "Nein",
+      nachricht: "",
       website: val("website")
     };
 
@@ -739,7 +775,7 @@
       }
       $("anmeldung").scrollIntoView({ block: "start" });
     } catch (err) {
-      fail("Das hat leider nicht geklappt. Versuch es bitte gleich nochmal – oder sag Tim oder Becci direkt Bescheid.");
+      fail("Das hat leider nicht geklappt. Versuch es bitte gleich nochmal – oder sag Becci oder Tim direkt Bescheid.");
       nextBtn.disabled = false; backBtn.disabled = false;
       nextBtn.textContent = "Absenden";
     }
